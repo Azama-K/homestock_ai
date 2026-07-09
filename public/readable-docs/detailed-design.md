@@ -1,0 +1,296 @@
+# HomeStock AI 詳細設計書
+
+## 1. 技術構成
+
+| 分類 | 採用技術 | 役割 |
+| --- | --- | --- |
+| フレームワーク | Next.js | 画面ルーティング、ビルド、Reactアプリ実行 |
+| 言語 | TypeScript | 型安全な実装 |
+| UI | React | コンポーネントベースの画面実装 |
+| スタイル | Tailwind CSS | ユーティリティクラスによるCSS実装 |
+| アイコン | lucide-react | ナビゲーションや操作ボタンのアイコン |
+| 保存 | localStorage | MVPのローカル永続化 |
+| デプロイ | Vercel | Next.jsアプリのホスティング |
+
+## 2. ディレクトリ構成
+
+```text
+app/
+  layout.tsx
+  page.tsx
+  globals.css
+  items/
+    page.tsx
+    new/page.tsx
+    [id]/page.tsx
+    [id]/edit/page.tsx
+  recommendations/page.tsx
+  shopping-list/page.tsx
+components/
+  EmptyState.tsx
+  ItemForm.tsx
+  ItemTable.tsx
+  PageHeader.tsx
+  StatusBadge.tsx
+  useAppData.ts
+lib/
+  calculations.ts
+  recommendations.ts
+  sampleData.ts
+  storage.ts
+  types.ts
+docs/
+  overview-design.md
+  detailed-design.md
+  roadmap-and-next-steps.md
+```
+
+## 3. ルーティング設計
+
+Next.js App Routerを使用します。
+
+| パス | ファイル | 種別 |
+| --- | --- | --- |
+| `/` | `app/page.tsx` | ホーム |
+| `/items` | `app/items/page.tsx` | 商品一覧 |
+| `/items/new` | `app/items/new/page.tsx` | 商品登録 |
+| `/items/[id]` | `app/items/[id]/page.tsx` | 商品詳細 |
+| `/items/[id]/edit` | `app/items/[id]/edit/page.tsx` | 商品編集 |
+| `/recommendations` | `app/recommendations/page.tsx` | 購入推奨一覧 |
+| `/shopping-list` | `app/shopping-list/page.tsx` | 買い物リスト |
+
+## 4. コンポーネント設計
+
+### `ItemForm`
+
+商品登録、商品編集、購入履歴追加、購入履歴編集で使用します。
+
+主な責務:
+
+- 商品フォームの入力状態管理
+- 初回購入履歴の入力
+- 購入履歴の追加、編集
+- 数値入力の変換
+- 購入日バリデーション
+
+### `ItemTable`
+
+商品一覧のテーブル表示を担当します。
+
+主な責務:
+
+- 商品名、カテゴリ、最終購入日、推定月間使用数、次回購入目安日、ステータスを表示
+- 詳細、編集、削除への導線を表示
+- スマホでは縦積み、PCでは表形式に近い表示
+
+### `StatusBadge`
+
+商品のステータスを色付きバッジとして表示します。
+
+### `PageHeader`
+
+各画面のタイトル、説明、操作ボタンを統一的に表示します。
+
+### `EmptyState`
+
+データがない場合の案内を表示します。
+
+### `useAppData`
+
+localStorageからデータを読み込み、メトリクス付き商品データを返します。
+
+主な責務:
+
+- 初期データ読み込み
+- 保存処理の呼び出し
+- 商品データと購入履歴の結合
+- 読み込み状態の提供
+
+## 5. 型定義
+
+型定義は `lib/types.ts` に集約しています。
+
+### `Item`
+
+```ts
+export type Item = {
+  id: string;
+  name: string;
+  category: string;
+  unit: string;
+  usualPrice: number;
+  purchasePlace: string;
+  memo: string;
+  currentStock: number | null;
+  useStockManagement: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+```
+
+### `PurchaseHistory`
+
+```ts
+export type PurchaseHistory = {
+  id: string;
+  itemId: string;
+  purchaseDate: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  purchasePlace: string;
+  memo: string;
+  createdAt: string;
+};
+```
+
+### `ItemWithMetrics`
+
+商品に計算結果を付与した画面表示用データです。
+
+- histories
+- lastPurchase
+- estimatedMonthlyUsage
+- nextPurchaseDate
+- status
+
+## 6. 保存設計
+
+保存処理は `lib/storage.ts` に分離しています。
+
+### localStorageキー
+
+```ts
+homestock-ai:data:v1
+```
+
+### 保存データ形式
+
+```ts
+type AppData = {
+  items: Item[];
+  purchaseHistories: PurchaseHistory[];
+};
+```
+
+### 主な関数
+
+| 関数 | 役割 |
+| --- | --- |
+| `loadAppData` | localStorageから読み込み |
+| `saveAppData` | localStorageへ保存 |
+| `resetToSampleData` | サンプルデータに戻す |
+| `enrichItems` | 商品に計算結果を付与 |
+| `upsertItem` | 商品を追加または更新 |
+| `deleteItem` | 商品と紐づく購入履歴を削除 |
+| `addPurchaseHistory` | 購入履歴を追加 |
+| `updatePurchaseHistory` | 購入履歴を更新 |
+| `deletePurchaseHistory` | 購入履歴を削除 |
+
+## 7. 計算設計
+
+計算処理は `lib/calculations.ts` に分離しています。
+
+### 購入履歴の並び替え
+
+`sortHistoriesByDate` で購入日順に並び替えます。同じ購入日の場合は `createdAt` で補助的に並び替えます。不正日付が混ざっても例外にならないようにしています。
+
+### 推定月間使用数
+
+関数: `calculateEstimatedMonthlyUsage`
+
+手順:
+
+1. 購入履歴を購入日順に並べる
+2. 前回購入日から今回購入日までの日数を計算
+3. 経過月数を `経過日数 ÷ 30` で計算
+4. `前回購入数量 ÷ 経過月数` で月間使用数を計算
+5. 直近3区間分の平均を使う
+
+購入履歴が1件以下の場合、または計算できない場合は `null` を返します。
+
+### 次回購入目安日
+
+関数: `calculateNextPurchaseDate`
+
+手順:
+
+1. 最終購入履歴を取得
+2. `最終購入数量 ÷ 推定月間使用数` で何か月分かを計算
+3. 月数を30日換算
+4. 最終購入日に加算
+
+計算できない場合は `null` を返します。
+
+### ステータス判定
+
+関数: `determineItemStatus`
+
+判定順:
+
+1. 手動在庫管理が有効で `currentStock === 0` の場合は `購入推奨`
+2. 次回購入目安日がない場合は `予測不可`
+3. 次回購入目安日を過ぎている場合は `購入推奨`
+4. 14日未満の場合は `そろそろ`
+5. それ以外は `OK`
+
+## 8. AIおすすめ設計
+
+現在は `lib/recommendations.ts` の `getDummyRecommendations` がダミーデータを返します。
+
+将来OpenAI APIへ接続する場合も、画面側はこの関数を呼ぶ構造を維持し、関数内部をAPI呼び出しに置き換える方針です。
+
+想定カテゴリ:
+
+- コスパ重視
+- 評価重視
+- いつもの商品に近い代替品
+
+## 9. UI/UX設計
+
+### 方針
+
+- スマホで使いやすい縦積みレイアウト
+- 下部ナビゲーションで主要画面へ移動
+- 購入推奨、そろそろを色で目立たせる
+- 在庫数は任意入力
+- 使用量入力画面は作らない
+
+### 色の意味
+
+| 色 | 用途 |
+| --- | --- |
+| 緑系 | OK、通常操作、安心感 |
+| 赤系 | 購入推奨、削除 |
+| 黄系 | そろそろ |
+| 白/紙色 | 背景、カード |
+
+## 10. エラー・防御設計
+
+- 不正な日付は計算対象から外す
+- 0除算を避ける
+- 購入数量が0以下の場合は登録しない
+- localStorageのJSONが壊れている場合はサンプルデータに戻す
+- データ読み込み前はローディング表示にする
+
+## 11. Supabase移行時の方針
+
+現状の `lib/storage.ts` は保存処理が分離されているため、移行時は同じような関数名でSupabase実装に置き換えます。
+
+想定テーブル:
+
+- `items`
+- `purchase_histories`
+- `profiles`
+- `households`
+- `household_members`
+
+最初の移行では、認証なしで1ユーザー固定にするより、Supabase Authを使ってユーザー別保存へ進む方が後戻りが少ないです。
+
+## 12. Vercel運用
+
+GitHubの `main` ブランチへpushすると、Vercelが自動ビルド、デプロイします。
+
+環境変数が必要になった場合は、Vercel Project SettingsのEnvironment Variablesで設定します。
+
+現時点では外部APIを使っていないため、環境変数は不要です。

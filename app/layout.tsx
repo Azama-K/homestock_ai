@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Home, ListChecks, PlusCircle, ShoppingCart, TriangleAlert } from "lucide-react";
+import { BookOpen, Home, ListChecks, PlusCircle, ShoppingCart, TriangleAlert } from "lucide-react";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,7 +13,8 @@ const navItems = [
   { href: "/items", label: "商品", icon: ListChecks },
   { href: "/items/new", label: "登録", icon: PlusCircle },
   { href: "/recommendations", label: "購入推奨", icon: TriangleAlert },
-  { href: "/shopping-list", label: "買い物", icon: ShoppingCart }
+  { href: "/shopping-list", label: "買い物", icon: ShoppingCart },
+  { href: "/docs", label: "資料", icon: BookOpen }
 ];
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -44,7 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           </header>
           <main className="mx-auto max-w-6xl px-4 py-6 pb-24 md:py-8">{children}</main>
-          <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-black/10 bg-paper md:hidden">
+          <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-black/10 bg-paper md:hidden">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (

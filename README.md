@@ -68,6 +68,8 @@ git push -u origin main
 - [詳細設計書](docs/detailed-design.md)
 - [ロードマップと次の作業](docs/roadmap-and-next-steps.md)
 
+Vercelで公開しているアプリでは `/docs` からスマホ向けの資料ページを開けます。
+
 ## データ保存
 
 現時点では `localStorage` に保存しています。保存処理は `lib/storage.ts` に分離しているため、将来的にSupabaseやFirebaseへ移行しやすい構成です。

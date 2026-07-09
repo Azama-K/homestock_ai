@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ListChecks, PlusCircle, RefreshCcw, ShoppingCart, TriangleAlert } from "lucide-react";
+import { BookOpen, ListChecks, PlusCircle, RefreshCcw, ShoppingCart, TriangleAlert } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { LoadingState, useAppData } from "@/components/useAppData";
 
@@ -35,10 +35,11 @@ export default function HomePage() {
         <SummaryCard label="そろそろ購入が必要" value={soon} tone="warning" />
       </section>
 
-      <section className="mt-6 grid gap-3 md:grid-cols-3">
+      <section className="mt-6 grid gap-3 md:grid-cols-4">
         <HomeAction href="/items/new" icon={<PlusCircle className="h-5 w-5" />} title="商品を登録" text="初回購入履歴も一緒に登録できます。" />
         <HomeAction href="/items" icon={<ListChecks className="h-5 w-5" />} title="商品一覧" text="検索・カテゴリ絞り込み・ステータス確認。" />
         <HomeAction href="/shopping-list" icon={<ShoppingCart className="h-5 w-5" />} title="買い物リスト" text="購入が近い商品だけをまとめて確認。" />
+        <HomeAction href="/docs" icon={<BookOpen className="h-5 w-5" />} title="資料" text="設計書や技術説明書をスマホで確認。" />
       </section>
 
       <section className="mt-6 rounded-md border border-black/10 bg-white p-5">
