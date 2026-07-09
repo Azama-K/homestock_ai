@@ -62,6 +62,12 @@ git push -u origin main
 - AIおすすめボタンのダミー表示
 - サンプルデータ同梱
 
+## ドキュメント
+
+- [概要設計書](docs/overview-design.md)
+- [詳細設計書](docs/detailed-design.md)
+- [ロードマップと次の作業](docs/roadmap-and-next-steps.md)
+
 ## データ保存
 
 現時点では `localStorage` に保存しています。保存処理は `lib/storage.ts` に分離しているため、将来的にSupabaseやFirebaseへ移行しやすい構成です。
