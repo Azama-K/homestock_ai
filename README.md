@@ -11,6 +11,44 @@ npm run dev
 
 ブラウザで http://localhost:3000 を開いてください。
 
+## スマホで確認する
+
+PCとスマホを同じWi-Fiに接続した状態で、開発サーバーを起動します。
+
+```bash
+npm run dev
+```
+
+この環境ではPCのローカルIPは `192.168.3.14` です。スマホのブラウザで以下を開くと確認できます。
+
+```text
+http://192.168.3.14:3000
+```
+
+IPが変わった場合は、Macで以下を実行して `inet` の値を確認してください。
+
+```bash
+ifconfig
+```
+
+外出先からも見たい場合は、GitHubにpushしてVercelへ接続するのが最短です。Cloudflareを使う場合は、常設公開ならCloudflare Pages、一時的な実機確認ならCloudflare Tunnelが候補です。
+
+## Git管理
+
+このプロジェクトはgit管理済みです。
+
+```bash
+git status
+git log --oneline
+```
+
+GitHubに公開する場合は、GitHubで空のリポジトリを作成してから以下を実行してください。
+
+```bash
+git remote add origin <GitHub repository URL>
+git push -u origin main
+```
+
 ## 主な機能
 
 - 商品登録、編集、削除
