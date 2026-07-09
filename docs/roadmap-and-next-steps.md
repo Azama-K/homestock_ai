@@ -4,18 +4,31 @@
 
 ### 1. Vercel URLをREADMEへ追記
 
-優先度: 高
+状態: 完了
 
-理由:
+公開URL:
+
+```text
+https://homestock-ai-psi.vercel.app/
+```
+
+スマホ向け資料ページ:
+
+```text
+https://homestock-ai-psi.vercel.app/docs
+```
+
+完了理由:
 
 - アプリを他の人に共有しやすくなる
 - スマホからすぐ確認できる
 - 「どこで見られるか」をリポジトリ上で説明できる
 
-作業内容:
+実施済み:
 
 - VercelのProduction URLを確認
 - READMEに「公開URL」セクションを追加
+- `/docs` でスマホ向け資料ページを表示
 - GitHubへpush
 
 ### 2. Supabase保存への移行準備
@@ -150,27 +163,22 @@
 
 ## 2. 次にやるべきこと
 
-### A. Vercel URLをREADMEへ追記
+### A. Vercel URLと資料ページの確認
 
-1. VercelのDashboardを開く
-2. HomeStock AIのProjectを開く
-3. Production DeploymentのURLをコピー
-4. READMEに以下を追加
+以下をスマホで開き、アプリと資料ページが表示できることを確認します。
 
-```md
-## 公開URL
-
-Vercelで公開しています。
-
-https://your-project-name.vercel.app
+```text
+https://homestock-ai-psi.vercel.app/
+https://homestock-ai-psi.vercel.app/docs
 ```
 
-5. コミット
+資料ページは以下の個別URLでも開けます。
 
-```bash
-git add README.md
-git commit -m "Add Vercel deployment URL"
-git push
+```text
+https://homestock-ai-psi.vercel.app/docs/overview-design
+https://homestock-ai-psi.vercel.app/docs/detailed-design
+https://homestock-ai-psi.vercel.app/docs/roadmap-and-next-steps
+https://homestock-ai-psi.vercel.app/docs/technology-explainer
 ```
 
 ### B. Supabase保存への移行準備

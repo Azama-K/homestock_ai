@@ -11,6 +11,16 @@ npm run dev
 
 ブラウザで http://localhost:3000 を開いてください。
 
+## 公開URL
+
+Vercelで公開しています。
+
+https://homestock-ai-psi.vercel.app/
+
+スマホで設計書や技術説明書を読む場合は、以下を開いてください。
+
+https://homestock-ai-psi.vercel.app/docs
+
 ## スマホで確認する
 
 PCとスマホを同じWi-Fiに接続した状態で、開発サーバーを起動します。
@@ -68,7 +78,7 @@ git push -u origin main
 - [詳細設計書](docs/detailed-design.md)
 - [ロードマップと次の作業](docs/roadmap-and-next-steps.md)
 
-Vercelで公開しているアプリでは `/docs` からスマホ向けの資料ページを開けます。
+Vercelで公開しているアプリでは https://homestock-ai-psi.vercel.app/docs からスマホ向けの資料ページを開けます。
 
 ## データ保存
 
