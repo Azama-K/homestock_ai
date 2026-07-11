@@ -18,6 +18,12 @@ export const documents = [
     fileName: "roadmap-and-next-steps.md"
   },
   {
+    slug: "supabase-migration-plan",
+    title: "Supabase移行準備",
+    description: "Supabaseのテーブル設計、RLS方針、移行手順、次に必要な情報をまとめた資料です。",
+    fileName: "supabase-migration-plan.md"
+  },
+  {
     slug: "technology-explainer",
     title: "技術説明書",
     description: "Next.js、Vercel、Supabase、Cloudflareなど、このアプリを説明するための技術メモです。",

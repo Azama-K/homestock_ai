@@ -77,6 +77,7 @@ git push -u origin main
 - [概要設計書](docs/overview-design.md)
 - [詳細設計書](docs/detailed-design.md)
 - [ロードマップと次の作業](docs/roadmap-and-next-steps.md)
+- [Supabase移行準備](docs/supabase-migration-plan.md)
 
 Vercelで公開しているアプリでは https://homestock-ai-psi.vercel.app/docs からスマホ向けの資料ページを開けます。
 

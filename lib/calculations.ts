@@ -6,6 +6,8 @@ export function sortHistoriesByDate(histories: PurchaseHistory[]): PurchaseHisto
   return [...histories].sort((a, b) => {
     const aPurchaseTime = parseDateTime(a.purchaseDate);
     const bPurchaseTime = parseDateTime(b.purchaseDate);
+    if (Number.isFinite(aPurchaseTime) && !Number.isFinite(bPurchaseTime)) return -1;
+    if (!Number.isFinite(aPurchaseTime) && Number.isFinite(bPurchaseTime)) return 1;
     const byDate = aPurchaseTime - bPurchaseTime;
     if (Number.isFinite(byDate) && byDate !== 0) return byDate;
     const byCreatedAt = parseDateTime(a.createdAt) - parseDateTime(b.createdAt);
@@ -51,11 +53,15 @@ export function calculateNextPurchaseDate(
   return toDateInputValue(nextDate);
 }
 
-export function determineItemStatus(item: Item, nextPurchaseDate: string | null): ItemStatus {
+export function determineItemStatus(
+  item: Item,
+  nextPurchaseDate: string | null,
+  referenceDate: Date = new Date()
+): ItemStatus {
   if (item.useStockManagement && item.currentStock === 0) return "購入推奨";
   if (!nextPurchaseDate) return "予測不可";
 
-  const today = startOfToday();
+  const today = startOfDay(referenceDate);
   const next = new Date(`${nextPurchaseDate}T00:00:00`);
   if (Number.isNaN(next.getTime())) return "予測不可";
 
@@ -117,8 +123,8 @@ function parseDateTime(value: string): number {
   return Number.isNaN(time) ? Number.POSITIVE_INFINITY : time;
 }
 
-function startOfToday(): Date {
-  const today = new Date();
+function startOfDay(date: Date): Date {
+  const today = new Date(date);
   today.setHours(0, 0, 0, 0);
   return today;
 }

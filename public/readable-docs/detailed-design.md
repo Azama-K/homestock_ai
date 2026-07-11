@@ -10,6 +10,7 @@
 | スタイル | Tailwind CSS | ユーティリティクラスによるCSS実装 |
 | アイコン | lucide-react | ナビゲーションや操作ボタンのアイコン |
 | 保存 | localStorage | MVPのローカル永続化 |
+| 次期保存先 | Supabase | 複数端末同期、ログイン、家族共有の土台 |
 | デプロイ | Vercel | Next.jsアプリのホスティング |
 
 ## 2. ディレクトリ構成
@@ -38,11 +39,14 @@ lib/
   recommendations.ts
   sampleData.ts
   storage.ts
+  storageRepository.ts
   types.ts
 docs/
   overview-design.md
   detailed-design.md
   roadmap-and-next-steps.md
+  supabase-migration-plan.md
+  supabase-schema.sql
 ```
 
 ## 3. ルーティング設計
@@ -279,11 +283,45 @@ type AppData = {
 
 想定テーブル:
 
-- `items`
-- `purchase_histories`
 - `profiles`
 - `households`
 - `household_members`
+- `items`
+- `purchase_histories`
+
+### テーブル概要
+
+| テーブル | 目的 |
+| --- | --- |
+| `profiles` | Supabase Authユーザーの表示情報 |
+| `households` | 家、世帯、共有グループ |
+| `household_members` | 世帯とユーザーの参加関係 |
+| `items` | 商品情報 |
+| `purchase_histories` | 購入履歴 |
+
+### 主なリレーション
+
+- `profiles.id` は `auth.users.id` を参照
+- `households.owner_id` は `auth.users.id` を参照
+- `household_members.household_id` は `households.id` を参照
+- `household_members.user_id` は `auth.users.id` を参照
+- `items.household_id` は `households.id` を参照
+- `purchase_histories.item_id` は `items.id` を参照
+- `purchase_histories.household_id` は `households.id` を参照
+
+### RLS方針
+
+Row Level Securityを有効にし、`household_members` に参加しているユーザーだけが、その世帯の商品と購入履歴を読み書きできます。
+
+### SQL
+
+Supabase SQL Editorで以下を実行します。
+
+```text
+docs/supabase-schema.sql
+```
+
+詳細は [Supabase移行準備](supabase-migration-plan.md) を参照します。
 
 最初の移行では、認証なしで1ユーザー固定にするより、Supabase Authを使ってユーザー別保存へ進む方が後戻りが少ないです。
 

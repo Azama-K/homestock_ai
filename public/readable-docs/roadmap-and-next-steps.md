@@ -33,7 +33,7 @@ https://homestock-ai-psi.vercel.app/docs
 
 ### 2. Supabase保存への移行準備
 
-優先度: 高
+状態: 準備中
 
 理由:
 
@@ -43,15 +43,16 @@ https://homestock-ai-psi.vercel.app/docs
 
 作業内容:
 
-- Supabaseプロジェクト作成
-- テーブル設計
-- 環境変数設計
-- `lib/storage.ts` を差し替えやすいインターフェースへ整理
+- Supabaseプロジェクト作成: 完了
+- テーブル設計: 完了
+- SQL作成: 完了
+- 環境変数設計: 完了
+- `lib/storage.ts` を差し替えやすいインターフェースへ整理: 準備完了
 - まずは既存localStorage版を壊さず、保存層だけ段階移行する
 
 ### 3. 計算ロジックのユニットテスト
 
-優先度: 高
+状態: 完了
 
 理由:
 
@@ -64,6 +65,12 @@ https://homestock-ai-psi.vercel.app/docs
 - `calculateNextPurchaseDate`
 - `determineItemStatus`
 - 不正日付、同日購入、履歴1件以下、在庫0のケース
+
+実施済み:
+
+- Vitest導入
+- `tests/calculations.test.ts` 追加
+- `npm test` で実行
 
 ### 4. PWA対応
 
@@ -183,12 +190,22 @@ https://homestock-ai-psi.vercel.app/docs/technology-explainer
 
 ### B. Supabase保存への移行準備
 
-最初にやること:
+完了したこと:
 
 1. Supabaseで新規プロジェクトを作成
-2. Database Passwordを安全な場所に保存
-3. Project URLとanon keyを確認
-4. VercelのEnvironment Variablesへ登録する前提で名前を決める
+2. `.env.example` を追加
+3. `docs/supabase-schema.sql` を追加
+4. `docs/supabase-migration-plan.md` を追加
+5. `lib/storageRepository.ts` を追加
+6. 計算ロジックのユニットテストを追加
+
+次にやること:
+
+1. Supabase SQL Editorで `docs/supabase-schema.sql` を実行
+2. Project URLとanon keyを確認
+3. ローカル `.env.local` に環境変数を設定
+4. VercelのEnvironment Variablesにも同じ環境変数を設定
+5. Supabase Authを入れるか、先に保存層だけ接続するか決める
 
 想定環境変数:
 
@@ -200,18 +217,17 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 次に設計するテーブル:
 
 ```sql
-items
-purchase_histories
-```
-
-将来の家族共有まで見据えるなら:
-
-```sql
 profiles
 households
 household_members
 items
 purchase_histories
+```
+
+SQLファイル:
+
+```text
+docs/supabase-schema.sql
 ```
 
 最初の実装方針:
