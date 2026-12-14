@@ -44,11 +44,6 @@ export function saveAppData(data: AppData): void {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 }
 
-export function resetToSampleData(): AppData {
-  saveAppData(sampleData);
-  return sampleData;
-}
-
 export function enrichItems(items: Item[], purchaseHistories: PurchaseHistory[]): ItemWithMetrics[] {
   return items.map((item) => {
     const histories = purchaseHistories.filter((history) => history.itemId === item.id);

@@ -183,7 +183,6 @@ type AppData = {
 | --- | --- |
 | `loadAppData` | localStorageから読み込み |
 | `saveAppData` | localStorageへ保存 |
-| `resetToSampleData` | サンプルデータに戻す |
 | `enrichItems` | 商品に計算結果を付与 |
 | `upsertItem` | 商品を追加または更新 |
 | `deleteItem` | 商品と紐づく購入履歴を削除 |

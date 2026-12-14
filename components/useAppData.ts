@@ -1,7 +1,7 @@
 "use client";
 
 import { createElement, useEffect, useMemo, useState } from "react";
-import { enrichItems, loadAppData, resetToSampleData, saveAppData } from "@/lib/storage";
+import { enrichItems, loadAppData, saveAppData } from "@/lib/storage";
 import type { AppData, ItemWithMetrics } from "@/lib/types";
 
 export function useAppData() {
@@ -26,16 +26,11 @@ export function useAppData() {
     saveAppData(nextData);
   }
 
-  function resetSamples() {
-    setData(resetToSampleData());
-  }
-
   return {
     data,
     itemsWithMetrics,
     isReady,
-    setData: commit,
-    resetSamples
+    setData: commit
   };
 }
 

@@ -1,6 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  async redirects() {
+    // 資料ページはアプリ内に導線を置かず、URL直接入力で開く。/doc でも開けるようにする
+    return [{ source: "/doc", destination: "/docs", permanent: false }];
+  },
   async headers() {
     return [
       {

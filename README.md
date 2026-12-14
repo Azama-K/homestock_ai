@@ -70,7 +70,7 @@ git push -u origin main
 - 購入推奨一覧、買い物リスト
 - localStorage保存
 - AIおすすめボタンのダミー表示
-- サンプルデータ同梱
+- 初回起動時にサンプルデータを表示
 - PWA対応（ホーム画面に追加、オフライン表示）
 
 ## ドキュメント
@@ -80,7 +80,7 @@ git push -u origin main
 - [ロードマップと次の作業](docs/roadmap-and-next-steps.md)
 - [Supabase移行準備](docs/supabase-migration-plan.md)
 
-Vercelで公開しているアプリでは https://homestock-ai-psi.vercel.app/docs からスマホ向けの資料ページを開けます。
+資料ページはアプリのメニューには表示していません。ブラウザで https://homestock-ai-psi.vercel.app/docs （または `/doc`）を直接開いて確認してください。
 
 ## PWA（ホーム画面に追加）
 
