@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import type { Item, PurchaseHistory } from "@/lib/types";
+import { PresetPicker } from "@/components/PresetPicker";
 import { createId } from "@/lib/appData";
+import type { PresetItem } from "@/lib/presetItems";
 import { toDateInputValue } from "@/lib/calculations";
 
 type SubmitResult = void | boolean | Promise<void | boolean>;
@@ -34,11 +36,17 @@ type HistoryFormState = {
 
 export function ItemForm({
   initialItem,
+  initialPreset,
+  presetExistingNames,
   requireInitialHistory,
   onSubmit,
   submitLabel
 }: {
   initialItem?: Item;
+  // 候補から始める場合の初期値(ホームの「追加候補」から来たとき)
+  initialPreset?: PresetItem;
+  // 指定すると「よく使う日用品から選ぶ」を表示する。登録済みの商品名を渡すと候補から外す。
+  presetExistingNames?: string[];
   requireInitialHistory?: boolean;
   // falseを返すと保存失敗として扱う(Promiseでも可)
   onSubmit: (result: ItemFormResult) => SubmitResult;
@@ -46,9 +54,9 @@ export function ItemForm({
 }) {
   const today = useMemo(() => toDateInputValue(new Date()), []);
   const [itemForm, setItemForm] = useState<ItemFormState>({
-    name: initialItem?.name ?? "",
-    category: initialItem?.category ?? "",
-    unit: initialItem?.unit ?? "個",
+    name: initialItem?.name ?? initialPreset?.name ?? "",
+    category: initialItem?.category ?? initialPreset?.category ?? "",
+    unit: initialItem?.unit ?? initialPreset?.unit ?? "個",
     usualPrice: initialItem?.usualPrice ? String(initialItem.usualPrice) : "",
     purchasePlace: initialItem?.purchasePlace ?? "",
     memo: initialItem?.memo ?? "",
@@ -95,6 +103,11 @@ export function ItemForm({
       }
       return next;
     });
+  }
+
+  function applyPreset(preset: PresetItem) {
+    setItemForm((current) => ({ ...current, name: preset.name, category: preset.category, unit: preset.unit }));
+    setError("");
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -147,6 +160,9 @@ export function ItemForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error ? <div className="rounded-md bg-red-50 px-4 py-3 text-sm font-medium text-coral">{error}</div> : null}
+      {presetExistingNames && !initialItem ? (
+        <PresetPicker existingNames={presetExistingNames} currentName={itemForm.name} onSelect={applyPreset} />
+      ) : null}
       <section className="rounded-md border border-black/10 bg-white p-4 md:p-5">
         <h2 className="text-lg font-bold text-ink">商品情報</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">

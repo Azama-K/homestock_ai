@@ -35,11 +35,13 @@ components/
   ItemForm.tsx
   ItemTable.tsx
   PageHeader.tsx
+  PresetPicker.tsx
   StatusBadge.tsx
   useAppData.ts
 lib/
   appData.ts
   calculations.ts
+  presetItems.ts
   recommendations.ts
   storage.ts
   storageRepository.ts
@@ -113,6 +115,17 @@ Next.js App Routerを使用します。
 - 商品データと購入履歴の結合
 - 読み込み状態の提供
 - 保存操作(`actions.saveItem` など)の提供
+
+### `PresetPicker`
+
+商品登録画面の「よく使う日用品から選ぶ」です。候補は `lib/presetItems.ts` に定義しています(商品名・カテゴリ・単位のみ。価格は家庭ごとに違うため持たない)。
+
+- 候補を選ぶと商品名・カテゴリ・単位がフォームに入る
+- カテゴリのタブで絞り込み。「すべて」は最初の12件だけ表示し、「すべて表示」で全件
+- 商品名を手入力すると、入力に合う候補だけを表示
+- 登録済みの商品は候補から外す(登録済みの商品名に候補名が含まれていれば登録済みとみなす。例:「トイレットペーパー(12ロール)」)
+
+ホームの「追加候補」は、未登録の候補をカテゴリが偏らないよう8件表示し、タップすると `/items/new?preset=商品名` で登録画面を開きます。
 
 ### `AppDataProvider` / `AppContentGate`
 
