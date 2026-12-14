@@ -6,10 +6,13 @@ import {
   determineItemStatus,
   getLastPurchase
 } from "@/lib/calculations";
-import { sampleData } from "@/lib/sampleData";
 import type { AppData, Item, ItemWithMetrics, PurchaseHistory } from "@/lib/types";
 
 const STORAGE_KEY = "homestock-ai:data:v1";
+
+function createEmptyData(): AppData {
+  return { items: [], purchaseHistories: [] };
+}
 
 export function createId(prefix: string): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -19,13 +22,10 @@ export function createId(prefix: string): string {
 }
 
 export function loadAppData(): AppData {
-  if (typeof window === "undefined") return sampleData;
+  if (typeof window === "undefined") return createEmptyData();
 
   const raw = window.localStorage.getItem(STORAGE_KEY);
-  if (!raw) {
-    saveAppData(sampleData);
-    return sampleData;
-  }
+  if (!raw) return createEmptyData();
 
   try {
     const parsed = JSON.parse(raw) as AppData;
@@ -34,8 +34,8 @@ export function loadAppData(): AppData {
       purchaseHistories: Array.isArray(parsed.purchaseHistories) ? parsed.purchaseHistories : []
     };
   } catch {
-    saveAppData(sampleData);
-    return sampleData;
+    // 壊れたデータは上書きせず残し、画面は空の状態で表示する
+    return createEmptyData();
   }
 }
 

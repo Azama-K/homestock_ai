@@ -9,6 +9,7 @@ export default function HomePage() {
   const { itemsWithMetrics, isReady } = useAppData();
   const purchaseRecommended = itemsWithMetrics.filter((item) => item.status === "購入推奨").length;
   const soon = itemsWithMetrics.filter((item) => item.status === "そろそろ").length;
+  const attentionItems = itemsWithMetrics.filter((item) => item.status === "購入推奨" || item.status === "そろそろ").slice(0, 4);
 
   return (
     <div>
@@ -36,19 +37,31 @@ export default function HomePage() {
           <TriangleAlert className="h-5 w-5 text-coral" />
           <h2 className="text-lg font-bold text-ink">今見るべき商品</h2>
         </div>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {itemsWithMetrics
-            .filter((item) => item.status === "購入推奨" || item.status === "そろそろ")
-            .slice(0, 4)
-            .map((item) => (
-              <Link key={item.id} href={`/items/${item.id}`} className="focus-ring rounded-md border border-black/10 p-4 hover:bg-mint">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-bold text-ink">{item.name}</span>
-                  <span className={item.status === "購入推奨" ? "text-sm font-bold text-coral" : "text-sm font-bold text-amberline"}>{item.status}</span>
-                </div>
-                <p className="mt-1 text-sm text-ink/60">{item.purchasePlace || "購入場所未設定"}</p>
-              </Link>
-            ))}
+        {isReady && attentionItems.length === 0 ? (
+          <p className="mt-4 text-sm leading-6 text-ink/60">
+            {itemsWithMetrics.length === 0 ? (
+              <>
+                まだ商品が登録されていません。
+                <Link href="/items/new" className="focus-ring rounded-sm font-bold text-leaf underline underline-offset-2">
+                  商品を登録
+                </Link>
+                すると、次に買う時期がここに表示されます。
+              </>
+            ) : (
+              "今すぐ購入が必要な商品はありません。"
+            )}
+          </p>
+        ) : null}
+        <div className="mt-4 grid gap-3 empty:hidden md:grid-cols-2">
+          {attentionItems.map((item) => (
+            <Link key={item.id} href={`/items/${item.id}`} className="focus-ring rounded-md border border-black/10 p-4 hover:bg-mint">
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-bold text-ink">{item.name}</span>
+                <span className={item.status === "購入推奨" ? "text-sm font-bold text-coral" : "text-sm font-bold text-amberline"}>{item.status}</span>
+              </div>
+              <p className="mt-1 text-sm text-ink/60">{item.purchasePlace || "購入場所未設定"}</p>
+            </Link>
+          ))}
         </div>
       </section>
     </div>

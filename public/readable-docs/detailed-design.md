@@ -37,7 +37,6 @@ components/
 lib/
   calculations.ts
   recommendations.ts
-  sampleData.ts
   storage.ts
   storageRepository.ts
   types.ts
@@ -273,7 +272,7 @@ type AppData = {
 - 不正な日付は計算対象から外す
 - 0除算を避ける
 - 購入数量が0以下の場合は登録しない
-- localStorageのJSONが壊れている場合はサンプルデータに戻す
+- localStorageのJSONが壊れている場合は上書きせず、空の状態で表示する
 - データ読み込み前はローディング表示にする
 
 ## 11. Supabase移行時の方針
