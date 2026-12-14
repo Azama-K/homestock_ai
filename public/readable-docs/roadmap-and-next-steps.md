@@ -31,9 +31,9 @@ https://homestock-ai-psi.vercel.app/docs
 - `/docs` でスマホ向け資料ページを表示
 - GitHubへpush
 
-### 2. Supabase保存への移行準備
+### 2. Supabase保存への移行
 
-状態: 準備中
+状態: 実装完了(本番反映にはSupabase側の設定が必要。手順は「Supabase移行」資料)
 
 理由:
 
@@ -47,8 +47,12 @@ https://homestock-ai-psi.vercel.app/docs
 - テーブル設計: 完了
 - SQL作成: 完了
 - 環境変数設計: 完了
-- `lib/storage.ts` を差し替えやすいインターフェースへ整理: 準備完了
-- まずは既存localStorage版を壊さず、保存層だけ段階移行する
+- `lib/storage.ts` を差し替えやすいインターフェースへ整理: 完了
+- ログイン(メールアドレス+パスワード)、アカウント作成、パスワード再設定: 完了
+- Supabase版の保存処理: 完了
+- 端末内の旧データをアカウントへ移す機能: 完了
+- オフライン時は最後に読み込んだデータを表示: 完了
+- Supabase未設定時はlocalStorage版で動作(段階移行): 完了
 
 ### 3. 計算ロジックのユニットテスト
 
@@ -98,7 +102,7 @@ https://homestock-ai-psi.vercel.app/docs
 
 注意:
 
-- 登録データは今もlocalStorage（端末ごと）です。ブラウザとホーム画面アプリで保存場所が分かれる場合があります（特にiPhone）
+- データはSupabase(アカウント)に保存されます。iPhoneではSafariとホーム画面アプリでログイン状態が別なので、ホーム画面アプリでも一度ログインしてください
 - `sw.js` のキャッシュ方針を変えたときは、ファイル内の `VERSION` を上げると古いキャッシュが消えます
 
 ### 5. 通知機能

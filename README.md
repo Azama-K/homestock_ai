@@ -68,7 +68,8 @@ git push -u origin main
 - 購入履歴から推定月間使用数を自動計算
 - 次回購入目安日とステータス表示
 - 購入推奨一覧、買い物リスト
-- localStorage保存
+- Supabase保存(ログインして複数端末で同じデータを利用)
+- 端末内の旧データをアカウントへ移す機能
 - AIおすすめボタンのダミー表示
 - PWA対応（ホーム画面に追加、オフライン表示）
 
@@ -77,7 +78,7 @@ git push -u origin main
 - [概要設計書](docs/overview-design.md)
 - [詳細設計書](docs/detailed-design.md)
 - [ロードマップと次の作業](docs/roadmap-and-next-steps.md)
-- [Supabase移行準備](docs/supabase-migration-plan.md)
+- [Supabase移行](docs/supabase-migration-plan.md)
 
 資料ページはアプリのメニューには表示していません。ブラウザで https://homestock-ai-psi.vercel.app/docs （または `/doc`）を直接開いて確認してください。
 
@@ -91,7 +92,14 @@ git push -u origin main
 
 ## データ保存
 
-現時点では `localStorage` に保存しています。保存処理は `lib/storage.ts` に分離しているため、将来的にSupabaseやFirebaseへ移行しやすい構成です。
+Supabase(クラウド)に保存します。ログインすると、スマホとPCで同じデータを使えます。
+
+- 環境変数 `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` があればSupabase保存(ログイン必須)
+- 無ければlocalStorage保存(ログイン不要。ローカル開発向け)
+
+ローカルでSupabaseにつなぐ場合は、`.env.example` を `.env.local` にコピーして値を入れてください。
+
+本番で使い始める手順(SQL実行、認証設定、Vercelの環境変数)は [Supabase移行](docs/supabase-migration-plan.md) の「3. 本番で使い始める手順」を参照してください。
 
 ## 計算ロジック
 

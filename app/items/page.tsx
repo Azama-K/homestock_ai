@@ -7,10 +7,9 @@ import { EmptyState } from "@/components/EmptyState";
 import { ItemTable } from "@/components/ItemTable";
 import { PageHeader } from "@/components/PageHeader";
 import { LoadingState, useAppData } from "@/components/useAppData";
-import { deleteItem } from "@/lib/storage";
 
 export default function ItemsPage() {
-  const { data, setData, itemsWithMetrics, isReady } = useAppData();
+  const { actions, itemsWithMetrics, isReady } = useAppData();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const categories = useMemo(
@@ -25,7 +24,7 @@ export default function ItemsPage() {
 
   function handleDelete(itemId: string) {
     if (!window.confirm("この商品と購入履歴を削除しますか？")) return;
-    setData(deleteItem(data, itemId));
+    void actions.deleteItem(itemId);
   }
 
   return (

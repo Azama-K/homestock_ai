@@ -55,6 +55,21 @@ create table if not exists public.purchase_histories (
 );
 
 create index if not exists items_household_id_idx on public.items(household_id);
+
+-- 購入履歴の household_id が、商品の household_id と必ず一致するようにする
+-- (他の世帯の商品に履歴を付けられないようにするため)
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'items_id_household_id_key') then
+    alter table public.items add constraint items_id_household_id_key unique (id, household_id);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'purchase_histories_item_household_fkey') then
+    alter table public.purchase_histories
+      add constraint purchase_histories_item_household_fkey
+      foreign key (item_id, household_id) references public.items(id, household_id) on delete cascade;
+  end if;
+end;
+$$;
 create index if not exists purchase_histories_item_id_idx on public.purchase_histories(item_id);
 create index if not exists purchase_histories_household_id_purchase_date_idx
   on public.purchase_histories(household_id, purchase_date);
@@ -93,6 +108,7 @@ alter table public.purchase_histories enable row level security;
 create or replace function public.is_household_member(target_household_id uuid)
 returns boolean
 language sql
+stable
 security definer
 set search_path = public
 as $$
@@ -136,10 +152,9 @@ create policy "Users can read household members"
 on public.household_members for select
 using (public.is_household_member(household_id));
 
+-- 以前のポリシーは任意の世帯に自分を追加できてしまうため削除する。
+-- 世帯とメンバーの作成は public.ensure_household() でのみ行う。
 drop policy if exists "Users can add themselves as owner member" on public.household_members;
-create policy "Users can add themselves as owner member"
-on public.household_members for insert
-with check (user_id = auth.uid());
 
 drop policy if exists "Members can read items" on public.items;
 create policy "Members can read items"
@@ -182,3 +197,47 @@ drop policy if exists "Members can delete purchase histories" on public.purchase
 create policy "Members can delete purchase histories"
 on public.purchase_histories for delete
 using (public.is_household_member(household_id));
+
+-- ログインユーザーの世帯IDを返す。まだ無ければプロフィール・世帯・オーナー登録をまとめて作る。
+-- アプリはログイン直後にこれを呼ぶ。
+create or replace function public.ensure_household()
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  current_user_id uuid := auth.uid();
+  found_household_id uuid;
+begin
+  if current_user_id is null then
+    raise exception 'ログインが必要です';
+  end if;
+
+  -- 同じユーザーが同時に呼んでも世帯が二重にできないようにする
+  perform pg_advisory_xact_lock(hashtext(current_user_id::text));
+
+  insert into public.profiles (id) values (current_user_id)
+  on conflict (id) do nothing;
+
+  select household_id into found_household_id
+  from public.household_members
+  where user_id = current_user_id
+  order by created_at
+  limit 1;
+
+  if found_household_id is null then
+    insert into public.households (name, owner_id)
+    values ('わが家', current_user_id)
+    returning id into found_household_id;
+
+    insert into public.household_members (household_id, user_id, role)
+    values (found_household_id, current_user_id, 'owner');
+  end if;
+
+  return found_household_id;
+end;
+$$;
+
+revoke all on function public.ensure_household() from public, anon;
+grant execute on function public.ensure_household() to authenticated;

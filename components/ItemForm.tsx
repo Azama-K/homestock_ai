@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from "react";
 import type { Item, PurchaseHistory } from "@/lib/types";
-import { createId } from "@/lib/storage";
+import { createId } from "@/lib/appData";
 import { toDateInputValue } from "@/lib/calculations";
+
+type SubmitResult = void | boolean | Promise<void | boolean>;
 
 export type ItemFormResult = {
   item: Item;
@@ -38,7 +40,8 @@ export function ItemForm({
 }: {
   initialItem?: Item;
   requireInitialHistory?: boolean;
-  onSubmit: (result: ItemFormResult) => void;
+  // falseを返すと保存失敗として扱う(Promiseでも可)
+  onSubmit: (result: ItemFormResult) => SubmitResult;
   submitLabel: string;
 }) {
   const today = useMemo(() => toDateInputValue(new Date()), []);
@@ -61,6 +64,7 @@ export function ItemForm({
     memo: ""
   });
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function updateItem<K extends keyof ItemFormState>(key: K, value: ItemFormState[K]) {
     setItemForm((current) => ({ ...current, [key]: value }));
@@ -93,8 +97,9 @@ export function ItemForm({
     });
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting) return;
     setError("");
 
     if (!itemForm.name.trim()) {
@@ -111,7 +116,7 @@ export function ItemForm({
     }
 
     const now = new Date().toISOString();
-    const itemId = initialItem?.id ?? createId("item");
+    const itemId = initialItem?.id ?? createId();
     const item: Item = {
       id: itemId,
       name: itemForm.name.trim(),
@@ -131,7 +136,12 @@ export function ItemForm({
         ? buildHistory(itemId, historyForm)
         : undefined;
 
-    onSubmit({ item, initialHistory });
+    setIsSubmitting(true);
+    try {
+      await onSubmit({ item, initialHistory });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -180,8 +190,12 @@ export function ItemForm({
         </section>
       ) : null}
 
-      <button type="submit" className="focus-ring w-full rounded-md bg-leaf px-5 py-3 font-bold text-white hover:bg-leaf/90 md:w-auto">
-        {submitLabel}
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="focus-ring w-full rounded-md bg-leaf px-5 py-3 font-bold text-white hover:bg-leaf/90 disabled:opacity-60 md:w-auto"
+      >
+        {isSubmitting ? "保存中..." : submitLabel}
       </button>
     </form>
   );
@@ -201,7 +215,7 @@ export function PurchaseHistoryForm({
   initialHistory?: PurchaseHistory;
   defaultPlace?: string;
   defaultUnitPrice?: number;
-  onSubmit: (history: PurchaseHistory) => void;
+  onSubmit: (history: PurchaseHistory) => SubmitResult;
   onCancel?: () => void;
   submitLabel?: string;
   title?: string;
@@ -216,6 +230,7 @@ export function PurchaseHistoryForm({
     memo: initialHistory?.memo ?? ""
   });
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function updateHistory<K extends keyof HistoryFormState>(key: K, value: HistoryFormState[K]) {
     setHistoryForm((current) => {
@@ -229,8 +244,9 @@ export function PurchaseHistoryForm({
     });
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting) return;
     setError("");
     if (!historyForm.purchaseDate || Number(historyForm.quantity) <= 0) {
       setError("購入日と購入数量を入力してください。");
@@ -240,8 +256,13 @@ export function PurchaseHistoryForm({
       setError("購入日を正しく入力してください。");
       return;
     }
-    onSubmit(buildHistory(itemId, historyForm, initialHistory));
-    setHistoryForm((current) => ({ ...current, quantity: "1", memo: "" }));
+    setIsSubmitting(true);
+    try {
+      const result = await onSubmit(buildHistory(itemId, historyForm, initialHistory));
+      if (result !== false) setHistoryForm((current) => ({ ...current, quantity: "1", memo: "" }));
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -256,8 +277,12 @@ export function PurchaseHistoryForm({
       </div>
       {error ? <div className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-coral">{error}</div> : null}
       <HistoryFields historyForm={historyForm} updateHistory={updateHistory} />
-      <button type="submit" className="focus-ring mt-4 w-full rounded-md bg-leaf px-5 py-3 font-bold text-white hover:bg-leaf/90 md:w-auto">
-        {submitLabel}
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="focus-ring mt-4 w-full rounded-md bg-leaf px-5 py-3 font-bold text-white hover:bg-leaf/90 disabled:opacity-60 md:w-auto"
+      >
+        {isSubmitting ? "保存中..." : submitLabel}
       </button>
     </form>
   );
@@ -308,7 +333,7 @@ function Field({ label, required, children }: { label: string; required?: boolea
 
 function buildHistory(itemId: string, form: HistoryFormState, initialHistory?: PurchaseHistory): PurchaseHistory {
   return {
-    id: initialHistory?.id ?? createId("history"),
+    id: initialHistory?.id ?? createId(),
     itemId,
     purchaseDate: form.purchaseDate,
     quantity: toNumber(form.quantity),

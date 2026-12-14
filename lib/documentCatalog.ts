@@ -19,8 +19,8 @@ export const documents = [
   },
   {
     slug: "supabase-migration-plan",
-    title: "Supabase移行準備",
-    description: "Supabaseのテーブル設計、RLS方針、移行手順、次に必要な情報をまとめた資料です。",
+    title: "Supabase移行",
+    description: "Supabaseを使い始める手順、テーブル設計、RLS方針、ログインや移行の仕組みをまとめた資料です。",
     fileName: "supabase-migration-plan.md"
   },
   {

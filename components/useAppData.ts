@@ -1,37 +1,19 @@
 "use client";
 
-import { createElement, useEffect, useMemo, useState } from "react";
-import { enrichItems, loadAppData, saveAppData } from "@/lib/storage";
-import type { AppData, ItemWithMetrics } from "@/lib/types";
+import { createElement, useMemo } from "react";
+import { useAppDataContext } from "@/components/AppDataProvider";
+import { enrichItems } from "@/lib/appData";
+import type { ItemWithMetrics } from "@/lib/types";
 
 export function useAppData() {
-  const [data, setData] = useState<AppData>({ items: [], purchaseHistories: [] });
-  const [isReady, setIsReady] = useState(false);
-
-  useEffect(() => {
-    const timerId = window.setTimeout(() => {
-      setData(loadAppData());
-      setIsReady(true);
-    }, 0);
-    return () => window.clearTimeout(timerId);
-  }, []);
+  const { data, isReady, actions } = useAppDataContext();
 
   const itemsWithMetrics = useMemo<ItemWithMetrics[]>(
     () => enrichItems(data.items, data.purchaseHistories),
     [data.items, data.purchaseHistories]
   );
 
-  function commit(nextData: AppData) {
-    setData(nextData);
-    saveAppData(nextData);
-  }
-
-  return {
-    data,
-    itemsWithMetrics,
-    isReady,
-    setData: commit
-  };
+  return { data, itemsWithMetrics, isReady, actions };
 }
 
 export function LoadingState({ message = "読み込み中です" }: { message?: string }) {

@@ -9,8 +9,8 @@
 | UI | React | コンポーネントベースの画面実装 |
 | スタイル | Tailwind CSS | ユーティリティクラスによるCSS実装 |
 | アイコン | lucide-react | ナビゲーションや操作ボタンのアイコン |
-| 保存 | localStorage | MVPのローカル永続化 |
-| 次期保存先 | Supabase | 複数端末同期、ログイン、家族共有の土台 |
+| 保存 | Supabase (PostgreSQL + Auth) | ログイン、複数端末同期、家族共有の土台 |
+| 保存(予備) | localStorage | Supabase未設定時の保存先、オフライン閲覧用の控え |
 | デプロイ | Vercel | Next.jsアプリのホスティング |
 
 ## 2. ディレクトリ構成
@@ -28,6 +28,9 @@ app/
   recommendations/page.tsx
   shopping-list/page.tsx
 components/
+  AccountMenu.tsx
+  AppDataProvider.tsx
+  AuthScreen.tsx
   EmptyState.tsx
   ItemForm.tsx
   ItemTable.tsx
@@ -35,10 +38,13 @@ components/
   StatusBadge.tsx
   useAppData.ts
 lib/
+  appData.ts
   calculations.ts
   recommendations.ts
   storage.ts
   storageRepository.ts
+  supabaseClient.ts
+  supabaseStorage.ts
   types.ts
 docs/
   overview-design.md
@@ -100,14 +106,23 @@ Next.js App Routerを使用します。
 
 ### `useAppData`
 
-localStorageからデータを読み込み、メトリクス付き商品データを返します。
+`AppDataProvider` が読み込んだデータに、計算結果(メトリクス)を付けて返します。保存は `actions` 経由で行います。
 
 主な責務:
 
-- 初期データ読み込み
-- 保存処理の呼び出し
 - 商品データと購入履歴の結合
 - 読み込み状態の提供
+- 保存操作(`actions.saveItem` など)の提供
+
+### `AppDataProvider` / `AppContentGate`
+
+`app/layout.tsx` で全体を包み、ログイン状態とデータを管理します。
+
+- Supabase設定時: 未ログインならログイン画面(`AuthScreen`)を表示し、ログイン後に世帯を取得してデータを読み込む
+- Supabase未設定時: localStorage版で動作する(ログイン不要)
+- 画面に戻ったとき・通信が戻ったときに読み直し、別端末での変更を反映する
+- 読み込みに失敗した場合は、最後に読み込めたデータ(端末内の控え)を表示し、保存を止める
+- 端末内に旧localStorageデータがあれば、アカウントへの移行を案内する
 
 ## 5. 型定義
 
@@ -159,13 +174,24 @@ export type PurchaseHistory = {
 
 ## 6. 保存設計
 
-保存処理は `lib/storage.ts` に分離しています。
+保存先は `lib/storageRepository.ts` のインターフェースで切り替えます。
+
+| ファイル | 役割 |
+| --- | --- |
+| `lib/supabaseStorage.ts` | Supabase版(通常はこちら) |
+| `lib/storage.ts` | localStorage版、オフライン用の控え、旧データの移行補助 |
+| `lib/appData.ts` | 保存先に依存しないデータ更新関数、ID生成、計算結果の付与 |
+| `lib/supabaseClient.ts` | Supabaseクライアント。環境変数が無ければlocalStorage版を使う |
+
+各操作は保存に成功してから画面のデータを更新します。失敗したらメッセージを出し、画面は変更しません。
 
 ### localStorageキー
 
-```ts
-homestock-ai:data:v1
-```
+| キー | 用途 |
+| --- | --- |
+| `homestock-ai:data:v1` | localStorage版のデータ(Supabase導入前のデータ) |
+| `homestock-ai:data:v1:migrated-backup` | アカウントへ移行済みの旧データの控え |
+| `homestock-ai:cloud-snapshot:<ユーザーID>` | 最後に読み込めたクラウドデータ(オフライン閲覧用。ログアウトで削除) |
 
 ### 保存データ形式
 
@@ -180,14 +206,14 @@ type AppData = {
 
 | 関数 | 役割 |
 | --- | --- |
-| `loadAppData` | localStorageから読み込み |
-| `saveAppData` | localStorageへ保存 |
-| `enrichItems` | 商品に計算結果を付与 |
-| `upsertItem` | 商品を追加または更新 |
+| `loadAppData` | データを読み込み |
+| `saveItem` | 商品を追加または更新(新規時は初回購入履歴も登録) |
 | `deleteItem` | 商品と紐づく購入履歴を削除 |
 | `addPurchaseHistory` | 購入履歴を追加 |
 | `updatePurchaseHistory` | 購入履歴を更新 |
 | `deletePurchaseHistory` | 購入履歴を削除 |
+| `enrichItems` | 商品に計算結果を付与(`lib/appData.ts`) |
+| `createId` | UUID v4を生成(Supabaseのuuidカラムにそのまま入る形式) |
 
 ## 7. 計算設計
 
@@ -275,11 +301,11 @@ type AppData = {
 - localStorageのJSONが壊れている場合は上書きせず、空の状態で表示する
 - データ読み込み前はローディング表示にする
 
-## 11. Supabase移行時の方針
+## 11. Supabase設計
 
-現状の `lib/storage.ts` は保存処理が分離されているため、移行時は同じような関数名でSupabase実装に置き換えます。
+設定手順やRLSの方針は [Supabase移行](supabase-migration-plan.md) を参照してください。
 
-想定テーブル:
+テーブル:
 
 - `profiles`
 - `households`
@@ -319,7 +345,7 @@ Supabase SQL Editorで以下を実行します。
 docs/supabase-schema.sql
 ```
 
-詳細は [Supabase移行準備](supabase-migration-plan.md) を参照します。
+詳細は [Supabase移行](supabase-migration-plan.md) を参照します。
 
 最初の移行では、認証なしで1ユーザー固定にするより、Supabase Authを使ってユーザー別保存へ進む方が後戻りが少ないです。
 

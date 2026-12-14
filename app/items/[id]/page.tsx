@@ -11,12 +11,11 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { LoadingState, useAppData } from "@/components/useAppData";
 import { formatDateLabel, formatUsage, sortHistoriesByDate } from "@/lib/calculations";
 import { getDummyRecommendations } from "@/lib/recommendations";
-import { addPurchaseHistory, deletePurchaseHistory, updatePurchaseHistory } from "@/lib/storage";
 import type { PurchaseHistory } from "@/lib/types";
 
 export default function ItemDetailPage() {
   const params = useParams<{ id: string }>();
-  const { data, setData, itemsWithMetrics, isReady } = useAppData();
+  const { actions, itemsWithMetrics, isReady } = useAppData();
   const [showRecommendations, setShowRecommendations] = useState(false);
   const [editingHistory, setEditingHistory] = useState<PurchaseHistory | null>(null);
   const item = itemsWithMetrics.find((current) => current.id === params.id);
@@ -89,8 +88,9 @@ export default function ItemDetailPage() {
                       type="button"
                       onClick={() => {
                         if (!window.confirm("この購入履歴を削除しますか？予測にも反映されます。")) return;
-                        setData(deletePurchaseHistory(data, history.id));
-                        if (editingHistory?.id === history.id) setEditingHistory(null);
+                        void actions.deletePurchaseHistory(history.id).then((deleted) => {
+                          if (deleted && editingHistory?.id === history.id) setEditingHistory(null);
+                        });
                       }}
                       className="focus-ring inline-flex h-9 w-9 items-center justify-center rounded-md border border-black/10 text-coral hover:bg-red-50"
                       aria-label={`${formatDateLabel(history.purchaseDate)}の購入履歴を削除`}
@@ -119,9 +119,10 @@ export default function ItemDetailPage() {
               title="購入履歴を編集"
               submitLabel="保存する"
               onCancel={() => setEditingHistory(null)}
-              onSubmit={(history) => {
-                setData(updatePurchaseHistory(data, history));
-                setEditingHistory(null);
+              onSubmit={async (history) => {
+                const saved = await actions.updatePurchaseHistory(history);
+                if (saved) setEditingHistory(null);
+                return saved;
               }}
             />
           ) : (
@@ -129,7 +130,7 @@ export default function ItemDetailPage() {
               itemId={item.id}
               defaultPlace={item.purchasePlace}
               defaultUnitPrice={item.usualPrice}
-              onSubmit={(history) => setData(addPurchaseHistory(data, history))}
+              onSubmit={(history) => actions.addPurchaseHistory(history)}
             />
           )}
 

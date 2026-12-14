@@ -4,11 +4,10 @@ import { useRouter } from "next/navigation";
 import { ItemForm } from "@/components/ItemForm";
 import { PageHeader } from "@/components/PageHeader";
 import { LoadingState, useAppData } from "@/components/useAppData";
-import { addPurchaseHistory, upsertItem } from "@/lib/storage";
 
 export default function NewItemPage() {
   const router = useRouter();
-  const { data, setData, isReady } = useAppData();
+  const { actions, isReady } = useAppData();
 
   return (
     <div>
@@ -19,11 +18,10 @@ export default function NewItemPage() {
         <ItemForm
         requireInitialHistory
         submitLabel="登録する"
-        onSubmit={({ item, initialHistory }) => {
-          const withItem = upsertItem(data, item);
-          const nextData = initialHistory ? addPurchaseHistory(withItem, initialHistory) : withItem;
-          setData(nextData);
-          router.push(`/items/${item.id}`);
+        onSubmit={async ({ item, initialHistory }) => {
+          const saved = await actions.saveItem(item, { isNew: true, initialHistory });
+          if (saved) router.push(`/items/${item.id}`);
+          return saved;
         }}
         />
       )}

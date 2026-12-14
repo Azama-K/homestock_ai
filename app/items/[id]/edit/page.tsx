@@ -5,12 +5,11 @@ import { EmptyState } from "@/components/EmptyState";
 import { ItemForm } from "@/components/ItemForm";
 import { PageHeader } from "@/components/PageHeader";
 import { LoadingState, useAppData } from "@/components/useAppData";
-import { upsertItem } from "@/lib/storage";
 
 export default function EditItemPage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
-  const { data, setData, isReady } = useAppData();
+  const { data, actions, isReady } = useAppData();
   const item = data.items.find((current) => current.id === params.id);
 
   if (!isReady) {
@@ -27,9 +26,10 @@ export default function EditItemPage() {
       <ItemForm
         initialItem={item}
         submitLabel="更新する"
-        onSubmit={({ item: updatedItem }) => {
-          setData(upsertItem(data, updatedItem));
-          router.push(`/items/${updatedItem.id}`);
+        onSubmit={async ({ item: updatedItem }) => {
+          const saved = await actions.saveItem(updatedItem);
+          if (saved) router.push(`/items/${updatedItem.id}`);
+          return saved;
         }}
       />
     </div>

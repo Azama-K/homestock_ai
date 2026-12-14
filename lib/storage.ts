@@ -1,109 +1,94 @@
 "use client";
 
 import {
-  calculateEstimatedMonthlyUsage,
-  calculateNextPurchaseDate,
-  determineItemStatus,
-  getLastPurchase
-} from "@/lib/calculations";
-import type { AppData, Item, ItemWithMetrics, PurchaseHistory } from "@/lib/types";
+  applyAddPurchaseHistory,
+  applyDeleteItem,
+  applyDeletePurchaseHistory,
+  applyUpdatePurchaseHistory,
+  applyUpsertItem,
+  createEmptyData,
+  normalizeAppData
+} from "@/lib/appData";
+import type { StorageRepository } from "@/lib/storageRepository";
+import type { AppData } from "@/lib/types";
 
-const STORAGE_KEY = "homestock-ai:data:v1";
+// localStorage版。Supabaseの環境変数が無いとき(ローカル開発など)に使う。
+export const LOCAL_STORAGE_KEY = "homestock-ai:data:v1";
+// クラウドへ移行済みの端末内データを退避するキー(移行の案内を二度出さないため)
+export const LOCAL_MIGRATED_BACKUP_KEY = "homestock-ai:data:v1:migrated-backup";
 
-function createEmptyData(): AppData {
-  return { items: [], purchaseHistories: [] };
-}
-
-export function createId(prefix: string): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return `${prefix}-${crypto.randomUUID()}`;
-  }
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
-export function loadAppData(): AppData {
+export function readLocalAppData(): AppData {
   if (typeof window === "undefined") return createEmptyData();
-
-  const raw = window.localStorage.getItem(STORAGE_KEY);
+  const raw = window.localStorage.getItem(LOCAL_STORAGE_KEY);
   if (!raw) return createEmptyData();
-
   try {
-    const parsed = JSON.parse(raw) as AppData;
-    return {
-      items: Array.isArray(parsed.items) ? parsed.items : [],
-      purchaseHistories: Array.isArray(parsed.purchaseHistories) ? parsed.purchaseHistories : []
-    };
+    return normalizeAppData(JSON.parse(raw));
   } catch {
     // 壊れたデータは上書きせず残し、画面は空の状態で表示する
     return createEmptyData();
   }
 }
 
-export function saveAppData(data: AppData): void {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+function writeLocalAppData(data: AppData): void {
+  window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data));
 }
 
-export function enrichItems(items: Item[], purchaseHistories: PurchaseHistory[]): ItemWithMetrics[] {
-  return items.map((item) => {
-    const histories = purchaseHistories.filter((history) => history.itemId === item.id);
-    const estimatedMonthlyUsage = calculateEstimatedMonthlyUsage(histories);
-    const nextPurchaseDate = calculateNextPurchaseDate(histories, estimatedMonthlyUsage);
-    return {
-      ...item,
-      histories,
-      lastPurchase: getLastPurchase(histories),
-      estimatedMonthlyUsage,
-      nextPurchaseDate,
-      status: determineItemStatus(item, nextPurchaseDate)
-    };
-  });
+function update(mutate: (data: AppData) => AppData): Promise<void> {
+  writeLocalAppData(mutate(readLocalAppData()));
+  return Promise.resolve();
 }
 
-export function upsertItem(data: AppData, item: Item): AppData {
-  const exists = data.items.some((current) => current.id === item.id);
-  const items = exists
-    ? data.items.map((current) => (current.id === item.id ? item : current))
-    : [item, ...data.items];
-  const nextData = { ...data, items };
-  saveAppData(nextData);
-  return nextData;
+export const localStorageRepository: StorageRepository = {
+  backend: "localStorage",
+  loadAppData: () => Promise.resolve(readLocalAppData()),
+  saveItem: (item, options) =>
+    update((data) => {
+      const withItem = applyUpsertItem(data, item);
+      return options?.initialHistory ? applyAddPurchaseHistory(withItem, options.initialHistory) : withItem;
+    }),
+  deleteItem: (itemId) => update((data) => applyDeleteItem(data, itemId)),
+  addPurchaseHistory: (history) => update((data) => applyAddPurchaseHistory(data, history)),
+  updatePurchaseHistory: (history) => update((data) => applyUpdatePurchaseHistory(data, history)),
+  deletePurchaseHistory: (historyId) => update((data) => applyDeletePurchaseHistory(data, historyId))
+};
+
+// 端末内に、まだクラウドへ移していないデータがあれば返す
+export function readPendingLocalData(): AppData | null {
+  const data = readLocalAppData();
+  return data.items.length > 0 ? data : null;
 }
 
-export function deleteItem(data: AppData, itemId: string): AppData {
-  const nextData = {
-    items: data.items.filter((item) => item.id !== itemId),
-    purchaseHistories: data.purchaseHistories.filter((history) => history.itemId !== itemId)
-  };
-  saveAppData(nextData);
-  return nextData;
+export function markLocalDataMigrated(): void {
+  const raw = window.localStorage.getItem(LOCAL_STORAGE_KEY);
+  if (raw) window.localStorage.setItem(LOCAL_MIGRATED_BACKUP_KEY, raw);
+  window.localStorage.removeItem(LOCAL_STORAGE_KEY);
 }
 
-export function addPurchaseHistory(data: AppData, history: PurchaseHistory): AppData {
-  const nextData = {
-    ...data,
-    purchaseHistories: [history, ...data.purchaseHistories]
-  };
-  saveAppData(nextData);
-  return nextData;
+// Supabase版で、最後に読み込めたデータを端末に控えておく(オフライン時の閲覧用)
+function snapshotKey(userId: string): string {
+  return `homestock-ai:cloud-snapshot:${userId}`;
 }
 
-export function updatePurchaseHistory(data: AppData, history: PurchaseHistory): AppData {
-  const nextData = {
-    ...data,
-    purchaseHistories: data.purchaseHistories.map((current) =>
-      current.id === history.id ? history : current
-    )
-  };
-  saveAppData(nextData);
-  return nextData;
+export function saveCloudSnapshot(userId: string, data: AppData): void {
+  try {
+    window.localStorage.setItem(snapshotKey(userId), JSON.stringify(data));
+  } catch {
+    // 容量超過などは無視(閲覧用の控えなので失敗しても動作に影響しない)
+  }
 }
 
-export function deletePurchaseHistory(data: AppData, historyId: string): AppData {
-  const nextData = {
-    ...data,
-    purchaseHistories: data.purchaseHistories.filter((history) => history.id !== historyId)
-  };
-  saveAppData(nextData);
-  return nextData;
+export function readCloudSnapshot(userId: string): AppData | null {
+  const raw = window.localStorage.getItem(snapshotKey(userId));
+  if (!raw) return null;
+  try {
+    return normalizeAppData(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+export function clearCloudSnapshots(): void {
+  for (const key of Object.keys(window.localStorage)) {
+    if (key.startsWith("homestock-ai:cloud-snapshot:")) window.localStorage.removeItem(key);
+  }
 }
