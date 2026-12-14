@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Home, ListChecks, PlusCircle, ShoppingCart, TriangleAlert } from "lucide-react";
 import { AccountMenu } from "@/components/AccountMenu";
 import { AppContentGate, AppDataProvider, SignedInOnly } from "@/components/AppDataProvider";
@@ -40,7 +41,9 @@ const navItems = [
   { href: "/shopping-list", label: "買い物", icon: ShoppingCart }
 ];
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // CSPのnonceはリクエストごとに変わるため、ページを毎回サーバーで生成する(静的生成ではnonceを付けられない)
+  await connection();
   return (
     <html lang="ja">
       <body>

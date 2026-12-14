@@ -91,6 +91,11 @@ git push -u origin main
 - アイコン: `public/icons/`
 - Service Worker: `public/sw.js`（`npm run build && npm start` の本番モードでのみ登録されます。`npm run dev` では無効）
 
+## セキュリティ
+
+- CSP などのセキュリティヘッダーは `proxy.ts`(ページごとのnonce)と `next.config.mjs` で付けています
+- 本番で必要な Supabase・Vercel・GitHub 側の設定は [Supabase移行](docs/supabase-migration-plan.md) の「10. セキュリティ」を参照してください
+
 ## データ保存
 
 Supabase(クラウド)に保存します。ログインすると、スマホとPCで同じデータを使えます。

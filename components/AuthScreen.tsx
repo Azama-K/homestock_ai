@@ -44,10 +44,11 @@ export function AuthScreen() {
           password,
           options: { emailRedirectTo: redirectTo }
         });
-        if (signUpError) {
+        if (signUpError && !isAlreadyRegisteredError(signUpError)) {
           setError(translateAuthError(signUpError.message));
         } else if (!data.session) {
-          setMessage("確認メールを送りました。メール内のリンクを開いてから、ログインしてください。");
+          // 登録済みのアドレスでも新規でも同じ案内にする(他人がアドレスの登録有無を調べられないように)
+          setMessage(SIGN_UP_SENT_MESSAGE);
           setMode("signIn");
         }
       } else {
@@ -55,7 +56,7 @@ export function AuthScreen() {
         if (resetError) {
           setError(translateAuthError(resetError.message));
         } else {
-          setMessage("パスワード再設定用のメールを送りました。メール内のリンクを開いてください。");
+          setMessage("入力したメールアドレスが登録されていれば、パスワード再設定用のメールを送りました。メール内のリンクを開いてください。");
         }
       }
     } catch {
@@ -190,11 +191,18 @@ function ModeLink({ onClick, children }: { onClick: () => void; children: React.
   );
 }
 
+const SIGN_UP_SENT_MESSAGE =
+  "確認メールを送りました。メール内のリンクを開いてからログインしてください。メールが届かない場合は、ログインするか「パスワードを忘れた場合」をお試しください。";
+
+// 「すでに登録済み」のエラー(Supabaseの設定でメール確認がオフのときに返る)
+function isAlreadyRegisteredError(error: { message: string; code?: string }): boolean {
+  return error.code === "user_already_exists" || error.code === "email_exists" || /already (been )?registered/i.test(error.message);
+}
+
 function translateAuthError(message: string): string {
   const lower = message.toLowerCase();
   if (lower.includes("invalid login credentials")) return "メールアドレスまたはパスワードが違います。";
   if (lower.includes("email not confirmed")) return "メールアドレスの確認が済んでいません。確認メールのリンクを開いてください。";
-  if (lower.includes("already registered")) return "このメールアドレスはすでに登録されています。ログインしてください。";
   if (lower.includes("password should be")) return "パスワードが短すぎるか、簡単すぎます。8文字以上で設定してください。";
   if (lower.includes("rate limit") || lower.includes("security purposes")) return "短時間に何度も操作されました。しばらく待ってからお試しください。";
   if (lower.includes("same password") || lower.includes("different from the old")) return "以前と違うパスワードを設定してください。";

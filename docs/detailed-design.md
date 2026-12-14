@@ -16,6 +16,7 @@
 ## 2. ディレクトリ構成
 
 ```text
+proxy.ts            ページごとのCSP(nonce)
 app/
   layout.tsx
   page.tsx

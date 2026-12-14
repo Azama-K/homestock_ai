@@ -14,6 +14,7 @@ import {
 } from "@/lib/appData";
 import {
   clearCloudSnapshots,
+  clearMigratedLocalBackup,
   localStorageRepository,
   markLocalDataMigrated,
   readCloudSnapshot,
@@ -80,6 +81,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const [isMigrating, setIsMigrating] = useState(false);
   const userId = session?.user.id ?? null;
   const loadingRef = useRef(false);
+  // 今ログインしているユーザー。ログアウト後に、通信中だった読み込みが控えデータを書き戻さないように使う
+  const activeUserIdRef = useRef<string | null>(null);
+
+  const writeSnapshot = useCallback((ownerId: string, snapshot: AppData) => {
+    if (activeUserIdRef.current === ownerId) saveCloudSnapshot(ownerId, snapshot);
+  }, []);
 
   // ---- 認証(Supabase利用時のみ) ----
   useEffect(() => {
@@ -87,11 +94,18 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     const supabase = getSupabase();
 
     supabase.auth.getSession().then(({ data: result }) => {
+      activeUserIdRef.current = result.session?.user.id ?? null;
       setSession(result.session);
       setAuthStatus((current) => (current === "passwordRecovery" ? current : result.session ? "signedIn" : "signedOut"));
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      activeUserIdRef.current = nextSession?.user.id ?? null;
+      if (event === "SIGNED_OUT") {
+        // 別タブでのログアウトやセッション切れでも、端末内の控えを残さない
+        clearCloudSnapshots();
+        clearMigratedLocalBackup();
+      }
       setSession(nextSession);
       if (event === "PASSWORD_RECOVERY") {
         setAuthStatus("passwordRecovery");
@@ -124,14 +138,17 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         const currentHouseholdId = householdId ?? (await ensureHousehold(supabase));
         const repo = createSupabaseRepository(supabase, currentHouseholdId);
         const loaded = await repo.loadAppData();
+        // 読み込み中にログアウトした場合は結果を捨てる
+        if (activeUserIdRef.current !== userId) return;
         setHouseholdId(currentHouseholdId);
         setRepository(repo);
         setData(loaded);
         setIsReadOnly(false);
         setLoadError("");
-        saveCloudSnapshot(userId, loaded);
+        writeSnapshot(userId, loaded);
         setPendingLocalData(readPendingLocalData());
       } catch (error) {
+        if (activeUserIdRef.current !== userId) return;
         const snapshot = readCloudSnapshot(userId);
         if (snapshot) {
           setData(snapshot);
@@ -145,7 +162,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     } finally {
       loadingRef.current = false;
     }
-  }, [householdId, userId]);
+  }, [householdId, userId, writeSnapshot]);
 
   useEffect(() => {
     if (authStatus !== "signedIn") return;
@@ -183,12 +200,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       }
       setData((current) => {
         const next = apply(current);
-        if (repository.backend === "supabase" && userId) saveCloudSnapshot(userId, next);
+        if (repository.backend === "supabase" && userId) writeSnapshot(userId, next);
         return next;
       });
       return true;
     },
-    [isReadOnly, repository, userId]
+    [isReadOnly, repository, userId, writeSnapshot]
   );
 
   const actions = useMemo<AppDataActions>(
@@ -214,8 +231,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (!isSupabaseConfigured) return;
-    await getSupabase().auth.signOut();
+    activeUserIdRef.current = null;
+    // scope: "local" はこの端末のログイン情報を先に消すため、オフラインでも確実にログアウトできる
+    await getSupabase().auth.signOut({ scope: "local" });
+    // 共有端末で次の人に見えないよう、端末内の控えデータも消す
     clearCloudSnapshots();
+    clearMigratedLocalBackup();
     setRepository(null);
     setHouseholdId(null);
     setData(createEmptyData());

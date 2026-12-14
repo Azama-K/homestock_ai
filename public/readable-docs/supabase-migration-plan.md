@@ -32,9 +32,11 @@ Supabaseのダッシュボードで「SQL Editor」を開き、`docs/supabase-sc
 「Authentication」→「Sign In / Providers」→「Email」:
 
 - Email を有効にする(初期状態で有効)
-- 「Confirm email」: オンだとアカウント作成時に確認メールが届きます。家族だけで使うならオフにすると、作成後すぐ使えます
+- 「Confirm email」: **オンを推奨**。オンだとアカウント作成時に確認メールが届きます
+  - オフにすると、他人が「アカウント作成」を試すことで、そのメールアドレスが登録済みかどうかを見分けられてしまいます(新規ならすぐログインでき、登録済みなら確認メールの案内になるため)
+- 「Minimum password length」: 8 以上(アプリ側も8文字以上を求めています)
 
-補足: Supabase標準のメール送信は1時間あたりの送信数がかなり少なく制限されています。確認メールやパスワード再設定メールが届かない場合は、しばらく待つか、Confirm emailをオフにしてください。
+補足: Supabase標準のメール送信は1時間あたりの送信数がかなり少なく制限されています。確認メールやパスワード再設定メールが届かない場合は、しばらく待ってください。本格的に使う場合は「Authentication」→「Emails」→「SMTP Settings」で独自のメール送信サービスを設定します。
 
 ### 手順3: 環境変数を設定
 
@@ -222,7 +224,25 @@ components/AuthScreen.tsx       ログイン、アカウント作成、パスワ
 - Phase 4: データ移行(端末内データをアカウントへ移す): 完了
 - Phase 5: 家族共有(メンバー招待、role管理、共有買い物リスト): 未着手
 
-## 10. 残りの作業
+## 10. セキュリティ
+
+### アプリ側で行っていること
+
+- Content-Security-Policy: `proxy.ts` でページごとにnonceを作り、Next.js自身のスクリプト以外は実行させない。通信先は自サイトとSupabaseのみ(`lib/contentSecurityPolicy.ts`)
+  - nonceはリクエストごとに変える必要があるため、全ページを毎回サーバーで生成しています(静的生成ではありません)
+- その他のヘッダー(`next.config.mjs`): `X-Content-Type-Options`、`Referrer-Policy`、`X-Frame-Options`、`Permissions-Policy`、`Cross-Origin-Opener-Policy`、`Strict-Transport-Security`
+- アカウント作成・パスワード再設定の文言は、メールアドレスが登録済みかどうかで変えない
+- ログアウト時は、端末内の控えデータ・移行済み旧データの控え・ログイン情報を削除する(オフラインでも確実に消える方式)
+- Service Workerが保存するのは画面の枠(HTML・JS)だけで、商品名などのデータは含まない
+- 資料ページのMarkdownは文字として表示し、HTMLとしては解釈しない。読むファイルは一覧に登録したものだけ
+
+### Supabase / Vercel / GitHub 側で設定すること
+
+- Supabase: Confirm email オン、パスワード最小8文字、アカウントの二段階認証
+- Vercel: アカウントの二段階認証。環境変数に `service_role` キーを入れない
+- GitHub: アカウントの二段階認証。「Keep my email addresses private」と「Block command line pushes that expose my email」をオン
+
+## 11. 残りの作業
 
 - 本番のSupabaseでSQL実行、認証設定、Vercelの環境変数設定(手順1〜3)
 - 家族共有(Phase 5)

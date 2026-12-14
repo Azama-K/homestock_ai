@@ -64,6 +64,11 @@ export function markLocalDataMigrated(): void {
   window.localStorage.removeItem(LOCAL_STORAGE_KEY);
 }
 
+// アカウントへ移行済みの旧データの控えを消す(移行後のデータはクラウドにある)
+export function clearMigratedLocalBackup(): void {
+  window.localStorage.removeItem(LOCAL_MIGRATED_BACKUP_KEY);
+}
+
 // Supabase版で、最後に読み込めたデータを端末に控えておく(オフライン時の閲覧用)
 function snapshotKey(userId: string): string {
   return `homestock-ai:cloud-snapshot:${userId}`;
