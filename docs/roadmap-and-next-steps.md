@@ -74,19 +74,32 @@ https://homestock-ai-psi.vercel.app/docs
 
 ### 4. PWA対応
 
-優先度: 中
+状態: 完了
 
 理由:
 
 - スマホのホーム画面からアプリのように開ける
 - 家庭用アプリとして利用頻度が上がる
 
-作業内容:
+実施済み:
 
-- manifest追加
-- アイコン追加
-- Service Worker検討
-- ホーム画面追加確認
+- manifest追加（`app/manifest.ts` → `/manifest.webmanifest`）
+- アイコン追加（`public/icons/`。通常・maskable・Apple用）
+- Service Worker追加（`public/sw.js`。本番ビルドのみ登録）
+  - 画面: ネットワーク優先、オフライン時はキャッシュを表示
+  - 静的ファイル: キャッシュ優先
+  - 未保存の画面をオフラインで開いた場合は `/offline` を表示
+- iPhoneのホーム画面用設定（apple-touch-icon、ノッチ・ホームバー部分の余白）
+
+ホーム画面への追加方法:
+
+- iPhone(Safari): 共有ボタン →「ホーム画面に追加」
+- Android(Chrome): メニュー →「ホーム画面に追加」または「アプリをインストール」
+
+注意:
+
+- 登録データは今もlocalStorage（端末ごと）です。ブラウザとホーム画面アプリで保存場所が分かれる場合があります（特にiPhone）
+- `sw.js` のキャッシュ方針を変えたときは、ファイル内の `VERSION` を上げると古いキャッシュが消えます
 
 ### 5. 通知機能
 

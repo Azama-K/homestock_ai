@@ -71,6 +71,7 @@ git push -u origin main
 - localStorage保存
 - AIおすすめボタンのダミー表示
 - サンプルデータ同梱
+- PWA対応（ホーム画面に追加、オフライン表示）
 
 ## ドキュメント
 
@@ -80,6 +81,14 @@ git push -u origin main
 - [Supabase移行準備](docs/supabase-migration-plan.md)
 
 Vercelで公開しているアプリでは https://homestock-ai-psi.vercel.app/docs からスマホ向けの資料ページを開けます。
+
+## PWA（ホーム画面に追加）
+
+スマホで公開URLを開き、iPhoneはSafariの共有ボタン →「ホーム画面に追加」、AndroidはChromeのメニュー →「ホーム画面に追加」でアプリのように使えます。
+
+- manifest: `app/manifest.ts`
+- アイコン: `public/icons/`
+- Service Worker: `public/sw.js`（`npm run build && npm start` の本番モードでのみ登録されます。`npm run dev` では無効）
 
 ## データ保存
 
