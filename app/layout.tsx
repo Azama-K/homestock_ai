@@ -1,11 +1,33 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { BookOpen, Home, ListChecks, PlusCircle, ShoppingCart, TriangleAlert } from "lucide-react";
+import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "HomeStock AI",
-  description: "家庭内の消耗品の購入履歴から次回購入時期を予測するWebアプリ"
+  description: "家庭内の消耗品の購入履歴から次回購入時期を予測するWebアプリ",
+  applicationName: "HomeStock AI",
+  appleWebApp: {
+    capable: true,
+    title: "HomeStock",
+    statusBarStyle: "default"
+  },
+  formatDetection: { telephone: false },
+  icons: {
+    icon: [
+      { url: "/icons/favicon-64.png", sizes: "64x64", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }]
+  }
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#2f6f5e"
 };
 
 const navItems = [
@@ -21,8 +43,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ja">
       <body>
+        <ServiceWorkerRegister />
         <div className="min-h-screen">
-          <header className="sticky top-0 z-20 border-b border-black/10 bg-paper/95 backdrop-blur">
+          <header className="sticky top-0 z-20 border-b pt-[env(safe-area-inset-top)] border-black/10 bg-paper/95 backdrop-blur">
             <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
               <Link href="/" className="focus-ring rounded-sm text-lg font-bold tracking-normal text-ink">
                 HomeStock AI
@@ -44,8 +67,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </nav>
             </div>
           </header>
-          <main className="mx-auto max-w-6xl px-4 py-6 pb-24 md:py-8">{children}</main>
-          <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-black/10 bg-paper md:hidden">
+          <main className="mx-auto max-w-6xl px-4 py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:py-8">{children}</main>
+          <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-black/10 bg-paper pb-[env(safe-area-inset-bottom)] md:hidden">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
